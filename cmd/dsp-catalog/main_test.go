@@ -85,7 +85,12 @@ func TestCommandHelpAndFlagHandling(t *testing.T) {
 		var out bytes.Buffer
 		err := run([]string{"--unknown"}, setting, &out)
 		if err == nil || out.Len() != 0 {
-			t.Fatalf("setting %q invalid flag did not fail cleanly: err=%v out=%q", setting, err, &out)
+			t.Fatalf(
+				"setting %q invalid flag did not fail cleanly: err=%v out=%q",
+				setting,
+				err,
+				&out,
+			)
 		}
 	}
 	for _, setting := range []string{"", "false"} {
