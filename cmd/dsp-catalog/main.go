@@ -22,8 +22,20 @@ func main() {
 	}
 }
 
-// run evaluates the OpenFeature gate before opening inputs and writes only a complete export.
+// run parses flags, evaluates the OpenFeature gate before opening inputs, and writes only a complete export.
 func run(args []string, setting string, out io.Writer) error {
+	flags := flag.NewFlagSet("dsp-catalog", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	catalog := flags.String("catalog", "", "Local DCAT snapshot JSON file")
+	bindings := flags.String("bindings", "", "Local provider binding JSON file")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			flags.SetOutput(out)
+			flags.Usage()
+			return nil
+		}
+		return errors.New("usage: dsp-catalog --catalog FILE --bindings FILE")
+	}
 	if setting != "" && setting != "false" && setting != "true" {
 		return errors.New("DSP_CATALOG_EXPORT_ENABLED must be true or false")
 	}
@@ -38,13 +50,6 @@ func run(args []string, setting string, out io.Writer) error {
 		return errors.New(
 			"DSP catalog export is disabled; set DSP_CATALOG_EXPORT_ENABLED=true to opt in",
 		)
-	}
-	flags := flag.NewFlagSet("dsp-catalog", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	catalog := flags.String("catalog", "", "Local DCAT snapshot JSON file")
-	bindings := flags.String("bindings", "", "Local provider binding JSON file")
-	if err := flags.Parse(args); err != nil {
-		return errors.New("usage: dsp-catalog --catalog FILE --bindings FILE")
 	}
 	if *catalog == "" || *bindings == "" || flags.NArg() != 0 {
 		return errors.New("usage: dsp-catalog --catalog FILE --bindings FILE")

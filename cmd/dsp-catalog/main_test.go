@@ -60,3 +60,50 @@ func TestCommandErrorsWriteNoOutput(t *testing.T) {
 		}
 	}
 }
+
+// TestCommandHelpAndFlagHandling verifies help works regardless of export opt-in while preserving errors.
+func TestCommandHelpAndFlagHandling(t *testing.T) {
+	for _, setting := range []string{"", "false", "true"} {
+		for _, flagArg := range []string{"-h", "--help"} {
+			var out bytes.Buffer
+			err := run([]string{flagArg}, setting, &out)
+			if err != nil {
+				t.Fatalf("setting %q flag %q returned unexpected error: %v", setting, flagArg, err)
+			}
+			got := out.String()
+			if !strings.Contains(got, "-catalog") || !strings.Contains(got, "-bindings") {
+				t.Fatalf(
+					"setting %q flag %q did not list catalog and bindings flags: %q",
+					setting,
+					flagArg,
+					got,
+				)
+			}
+		}
+	}
+	for _, setting := range []string{"", "false", "true"} {
+		var out bytes.Buffer
+		err := run([]string{"--unknown"}, setting, &out)
+		if err == nil || out.Len() != 0 {
+			t.Fatalf("setting %q invalid flag did not fail cleanly: err=%v out=%q", setting, err, &out)
+		}
+	}
+	for _, setting := range []string{"", "false"} {
+		for _, args := range [][]string{
+			{"--catalog", "does-not-exist", "--bindings", "does-not-exist"},
+			{"--catalog", "-h", "--bindings", "does-not-exist"},
+		} {
+			var out bytes.Buffer
+			err := run(args, setting, &out)
+			if err == nil || out.Len() != 0 || !strings.Contains(err.Error(), "disabled") {
+				t.Fatalf(
+					"setting %q args %v did not require opt-in: err=%v out=%q",
+					setting,
+					args,
+					err,
+					&out,
+				)
+			}
+		}
+	}
+}
